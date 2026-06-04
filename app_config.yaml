@@ -1,0 +1,2 @@
+request_timeout: 5
+cache_ttl: 60

@@ -1,6 +1,6 @@
 use crate::domain::books::series_dto::CreateSeriesDto;
 use crate::domain::books::series_entity::SeriesEntity;
-use sqlx::{PgPool, query_as};
+use sqlx::{PgPool, query_as, Error, query};
 use tracing::debug;
 
 pub async fn fetch_series_by_id(
@@ -11,7 +11,7 @@ pub async fn fetch_series_by_id(
 
     let series = query_as!(
         SeriesEntity,
-        "SELECT id, name, created_at, updated_at FROM series WHERE id = $1",
+        "SELECT id, name, created_at, updated_at, is_deleted FROM series WHERE id = $1 AND is_deleted=false",
         id
     )
     .fetch_optional(pool)
@@ -31,8 +31,10 @@ pub async fn fetch_series(pool: &PgPool) -> Result<Vec<SeriesEntity>, sqlx::Erro
             id,
             name,
             created_at,
-            updated_at
+            updated_at,
+            is_deleted
         FROM series
+        WHERE is_deleted=false
         "#
     )
     .fetch_all(pool)
@@ -56,8 +58,8 @@ pub async fn save_series_repo(
     let series: Result<SeriesEntity, sqlx::Error> = query_as!(
         SeriesEntity,
         r#"
-            INSERT INTO series (name) VALUES ($1)
-            RETURNING id, name, created_at, updated_at
+            INSERT INTO series (name, is_deleted) VALUES ($1, false)
+            RETURNING id, name, created_at, updated_at, is_deleted
         "#,
         create_series_dto.name
     )
@@ -67,4 +69,13 @@ pub async fn save_series_repo(
     debug!("Series stored successfully");
 
     series
+}
+
+pub async fn delete_series(pool: &PgPool, id: i64) -> Result<bool, Error> {
+    let rows_deleted = query!(
+        "UPDATE series SET is_deleted = true WHERE id = $1", id)
+        .execute(pool)
+        .await?;
+
+    Ok(rows_deleted.rows_affected() > 0)
 }

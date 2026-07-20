@@ -1,5 +1,5 @@
 use crate::domain::books::{author_entity::AuthorEntity};
-use sqlx::{query_as, PgPool};
+use sqlx::{query, query_as, Error, PgPool};
 use tracing::{debug};
 use crate::domain::books::author_dto::CreateAuthorDto;
 
@@ -11,8 +11,7 @@ pub async fn fetch_author_by_id(
 
     let author = query_as!(
         AuthorEntity,
-        "SELECT id, name, created_at, updated_at
-        FROM authors WHERE id = $1",
+        r#"SELECT id, name, created_at, updated_at, is_deleted FROM authors WHERE id = $1 AND is_deleted = false"#,
         id
     )
     .fetch_optional(pool)
@@ -23,19 +22,16 @@ pub async fn fetch_author_by_id(
 
 pub async fn fetch_authors(pool: &PgPool) -> Result<Vec<AuthorEntity>, sqlx::Error> {
     debug!("Выполняем запрос авторов");
-    let start = std::time::Instant::now();
 
     let authors = query_as!(
         AuthorEntity,
-        r#"SELECT id, name, created_at, updated_at FROM authors"#
+        r#"SELECT id, name, created_at, updated_at, is_deleted FROM authors WHERE is_deleted = false"#
     )
     .fetch_all(pool)
     .await?;
 
-    let elapsed = start.elapsed();
     debug!(
         rows = authors.len(),
-        elapsed_ms = elapsed.as_millis(),
         "Успешно получены авторы"
     );
     Ok(authors)
@@ -49,8 +45,8 @@ pub async fn save_author(
     let record: AuthorEntity = query_as!(
         AuthorEntity,
         r#"
-        INSERT INTO authors ( name ) VALUES ($1)
-        RETURNING id, name, created_at, updated_at
+        INSERT INTO authors ( name, is_deleted ) VALUES ($1, false)
+        RETURNING id, name, created_at, updated_at, is_deleted
      "#,
         author.name
     )
@@ -59,3 +55,13 @@ pub async fn save_author(
 
     Ok(record)
 }
+
+pub async fn delete_author(pool: &PgPool, id: i64) -> Result<bool, Error> {
+    let rows_deleted = query!(
+        "UPDATE authors SET is_deleted = true WHERE id = $1", id)
+        .execute(pool)
+        .await?;
+
+    Ok(rows_deleted.rows_affected() > 0)
+}
+

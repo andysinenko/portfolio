@@ -12,7 +12,11 @@ pub async fn fetch_genre_by_id(pool: &PgPool, id: i64) -> Result<Option<GenreEnt
             name,
             note,
             created_at,
-            updated_at FROM genres WHERE id = $1",
+            updated_at,
+            is_deleted
+            FROM genres
+            WHERE id = $1
+              AND is_deleted = false",
         id
     )
     .fetch_optional(pool)
@@ -30,7 +34,8 @@ pub async fn fetch_genres(pool: &PgPool) -> Result<Vec<GenreEntity>, sqlx::Error
             name,
             note,
             created_at,
-            updated_at
+            updated_at,
+            is_deleted
         FROM genres
         "#
     )
@@ -46,8 +51,8 @@ pub async fn save_genre(
     let record = query_as!(
         GenreEntity,
         r#"
-            INSERT INTO genres (name, note) VALUES ($1, $2)
-            RETURNING id, name, note, created_at, updated_at
+            INSERT INTO genres (name, note, is_deleted) VALUES ($1, $2, false)
+            RETURNING id, name, note, created_at, updated_at, is_deleted
         "#,
         genre_dto.name,
         genre_dto.note
@@ -60,7 +65,7 @@ pub async fn save_genre(
 
 pub async fn delete_genre(pool: &PgPool, id: i64) -> Result<bool, Error> {
     let rows_deleted = query!(
-        "DELETE FROM genres WHERE id = $1", id)
+        "UPDATE genres SET is_deleted = true WHERE id = $1", id)
         .execute(pool)
         .await?;
 

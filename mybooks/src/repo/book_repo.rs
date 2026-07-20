@@ -30,11 +30,13 @@ pub async fn fetch_books(pool: &PgPool) -> Result<Vec<BookEntity>, Error> {
             b.place_id,
             b.description,
             b.created_at,
-            b.updated_at
+            b.updated_at,
+            b.is_deleted
         FROM books b
         INNER JOIN series s ON b.series_id = s.id
         INNER JOIN authors a ON b.author_id = a.id
         INNER JOIN genres g ON b.genre_id = g.id
+        WHERE b.is_deleted = false
         "#
     )
     .fetch_all(pool)
@@ -68,12 +70,14 @@ pub async fn fetch_book(pool: &PgPool, id: i64) -> Result<Option<BookEntity>, sq
             b.place_id,
             b.description,
             b.created_at,
-            b.updated_at
+            b.updated_at,
+            b.is_deleted
         FROM books b
         INNER JOIN series s ON b.series_id = s.id
         INNER JOIN authors a ON b.author_id = a.id
         INNER JOIN genres g ON b.genre_id = g.id
-        WHERE b.id = $1", id)
+        WHERE b.id = $1
+          AND b.is_deleted = false", id)
         .fetch_optional(pool)
         .await?;
 
@@ -91,9 +95,9 @@ pub async fn save_book(pool: &PgPool, dto: CreateBookDto, ) -> Result<BookEntity
             INSERT INTO books (
                 title, publication_year, publisher,
                 volume_number, author_id, genre_id,
-                series_id, place_id, description
+                series_id, place_id, description, is_deleted
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false)
             RETURNING *
         )
         SELECT
@@ -116,11 +120,13 @@ pub async fn save_book(pool: &PgPool, dto: CreateBookDto, ) -> Result<BookEntity
             i.place_id,
             i.description,
             i.created_at,
-            i.updated_at
+            i.updated_at,
+            i.is_deleted
         FROM inserted i
         INNER JOIN genres g ON i.genre_id = g.id
         INNER JOIN authors a ON i.author_id = a.id
         INNER JOIN series s ON i.series_id = s.id
+        WHERE i.is_deleted = false
         "#,
         dto.title,
         dto.publication_year,
@@ -139,14 +145,6 @@ pub async fn save_book(pool: &PgPool, dto: CreateBookDto, ) -> Result<BookEntity
     Ok(book)
 }
 
-pub async fn delete_book(pool: &PgPool, id: i64) -> Result<bool, sqlx::Error> {
-    let result = query!("DELETE FROM books WHERE id = $1", id)
-        .execute(pool)
-        .await?;
-
-    Ok(result.rows_affected() > 0)
-}
-
 pub async fn update_book(pool: &PgPool, id: i64, dto: UpdateBookDto) -> Result<Option<BookEntity>, sqlx::Error> {
     let book = query_as!(
         BookEntity,
@@ -162,7 +160,8 @@ pub async fn update_book(pool: &PgPool, id: i64, dto: UpdateBookDto) -> Result<O
                 series_id        = COALESCE($8, series_id),
                 place_id         = COALESCE($9, place_id),
                 description      = COALESCE($10, description),
-                updated_at       = NOW()
+                updated_at       = NOW(),
+                is_deleted = false
             WHERE id = $1
             RETURNING *
         )
@@ -186,11 +185,13 @@ pub async fn update_book(pool: &PgPool, id: i64, dto: UpdateBookDto) -> Result<O
             u.place_id,
             u.description,
             u.created_at,
-            u.updated_at
+            u.updated_at,
+            u.is_deleted
         FROM updated u
         INNER JOIN genres g ON u.genre_id = g.id
         INNER JOIN authors a ON u.author_id = a.id
         INNER JOIN series s ON u.series_id = s.id
+        WHERE u.is_deleted = false
         "#,
         id,
         dto.title,
@@ -209,3 +210,10 @@ pub async fn update_book(pool: &PgPool, id: i64, dto: UpdateBookDto) -> Result<O
     Ok(book)
 }
 
+pub async fn delete_book(pool: &PgPool, id: i64) -> Result<bool, sqlx::Error> {
+    let result = query!("UPDATE books SET is_deleted = true WHERE id = $1", id)
+        .execute(pool)
+        .await?;
+
+    Ok(result.rows_affected() > 0)
+}

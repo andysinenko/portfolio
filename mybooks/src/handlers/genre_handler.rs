@@ -36,8 +36,8 @@ pub async fn create_genre_handler(State(state): State<AppState>, Json(genre_dto)
     }
 }
 
-pub async fn delete_genre_handler(State(state): State<AppState>, Json(id):Json<i64>) -> Result<StatusCode, BooksError> {
-    genre_service::delete_genre(&state, id).await;
-
+#[axum::debug_handler]
+pub async fn delete_genre_handler(State(state): State<AppState>, Json(id): Json<i64>) -> Result<StatusCode, BooksError> {
+    genre_service::delete_genre(&state, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

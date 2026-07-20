@@ -1,4 +1,3 @@
-use std::os::macos::raw::stat;
 use crate::domain::books::genre_dto::{CreateGenreDto, GenreDto};
 use crate::domain::error_handling::books_error::BooksError;
 use crate::repo::genre_repo::*;

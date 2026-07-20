@@ -44,4 +44,9 @@ compose.yaml must be one level upper than /gateway and /mybooks
 3. Added generated files to Docker.
 
 
-
+### 20-07-2026 ### \
+ALTER TABLE genres ADD COLUMN is_deleted boolean NOT NULL DEFAULT false;
+ALTER TABLE authors ADD COLUMN is_deleted boolean NOT NULL DEFAULT false;
+ALTER TABLE series ADD COLUMN is_deleted boolean NOT NULL DEFAULT false;
+ALTER TABLE places ADD COLUMN is_deleted boolean NOT NULL DEFAULT false;
+ALTER TABLE books ADD COLUMN is_deleted boolean NOT NULL DEFAULT false;

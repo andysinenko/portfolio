@@ -4,6 +4,7 @@ use crate::service::author_service;
 use crate::state::AppState;
 use axum::extract::Path;
 use axum::{extract::State, Json};
+use axum::http::StatusCode;
 use tracing::instrument;
 
 #[axum::debug_handler]
@@ -32,4 +33,10 @@ pub async fn create_author_handler(State(state): State<AppState>, Json(author): 
         Ok(author) => Ok(Json(author)),
         Err(err) => Err(err),
     }
+}
+
+#[axum::debug_handler]
+pub async fn delete_author_handler(State(state): State<AppState>, Json(id): Json<i64>) -> Result<StatusCode, BooksError> {
+    author_service::delete_author(&state, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

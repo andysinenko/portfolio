@@ -1,7 +1,7 @@
-use crate::handlers::author_handler::{create_author_handler, get_author_by_id_handler, get_authors_handler};
+use crate::handlers::author_handler::{create_author_handler, delete_author_handler, get_author_by_id_handler, get_authors_handler};
 use crate::handlers::books_handler::{create_book_handler, delete_book_handler, get_book_handler, get_books_handler, update_book_handler};
-use crate::handlers::genre_handler::{create_genre_handler, get_genre_by_id_handler, get_genres_handler};
-use crate::handlers::series_handler::{create_series_handler, get_series_by_id_handler, get_series_handler};
+use crate::handlers::genre_handler::{create_genre_handler, delete_genre_handler, get_genre_by_id_handler, get_genres_handler};
+use crate::handlers::series_handler::{create_series_handler, delete_series_handler, get_series_by_id_handler, get_series_handler};
 use crate::state::AppState;
 use axum::{routing::get, Router};
 
@@ -14,19 +14,19 @@ pub fn books_routes() -> Router<AppState> {
 pub fn series_routes() -> Router<AppState> {
     Router::new()
         .route("/series", get(get_series_handler).post(create_series_handler))
-        .route("/series/{id}", get(get_series_by_id_handler))
+        .route("/series/{id}", get(get_series_by_id_handler).delete(delete_series_handler))
 }
 
 pub fn genre_routes() -> Router<AppState> {
     Router::new()
         .route("/genres", get(get_genres_handler).post(create_genre_handler))
-        .route("/genres/{id}", get(get_genre_by_id_handler))
+        .route("/genres/{id}", get(get_genre_by_id_handler).delete(delete_genre_handler))
 }
 
 pub fn author_routes() -> Router<AppState> {
     Router::new()
         .route("/authors", get(get_authors_handler).post(create_author_handler))
-        .route("/authors/{id}", get(get_author_by_id_handler))
+        .route("/authors/{id}", get(get_author_by_id_handler).delete(delete_author_handler))
 }
 
 pub fn create_app(state: AppState) -> Router {

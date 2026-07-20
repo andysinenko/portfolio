@@ -1,6 +1,8 @@
 use crate::domain::books::author_dto::{AuthorDto, CreateAuthorDto};
 use crate::domain::error_handling::books_error::BooksError;
 use crate::repo::author_repo::{fetch_author_by_id, fetch_authors, save_author};
+use crate::repo::{author_repo, series_repo};
+use crate::service::author_service;
 use crate::state::AppState;
 
 pub async fn get_author_by_id(state: &AppState, id: i64) -> Result<AuthorDto, BooksError> {
@@ -29,4 +31,16 @@ pub async fn create_author(state: &AppState, author: CreateAuthorDto) -> Result<
         .map(|author_entity| AuthorDto::from(author_entity));
 
     author
+}
+
+pub async fn delete_author(state: &AppState, id: i64) -> Result<(), BooksError> {
+    let deleted = author_repo::delete_author(&state.db_pool, id)
+        .await
+        .map_err(|e| BooksError::DatabaseError(e.to_string()))?;
+
+    if !deleted {
+        return Err(BooksError::NotFound(format!("Author with id {} not found", id)));
+    }
+
+    Ok(())
 }

@@ -8,5 +8,6 @@ pub struct GenreEntity {
     pub name: String,
     pub note: Option<String>,
     pub created_at: Option<chrono::DateTime<Utc>>,
-    pub updated_at: Option<chrono::DateTime<Utc>>
+    pub updated_at: Option<chrono::DateTime<Utc>>,
+    pub is_deleted: bool,
 }

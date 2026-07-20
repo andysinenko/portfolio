@@ -1,9 +1,10 @@
 use crate::domain::books::series_dto::{CreateSeriesDto, SeriesDto};
 use crate::domain::error_handling::books_error::BooksError;
-use crate::service::series_service;
+use crate::service::{genre_service, series_service};
 use crate::state::AppState;
 use axum::extract::Path;
 use axum::{extract::State, Json};
+use axum::http::StatusCode;
 use tracing::instrument;
 
 #[axum::debug_handler]
@@ -36,6 +37,12 @@ pub async fn create_series_handler(State(state): State<AppState>,
         Ok(series) => Ok(Json(series)),
         Err(error) => Err(error),
     }
+}
+
+#[axum::debug_handler]
+pub async fn delete_series_handler(State(state): State<AppState>, Json(id): Json<i64>) -> Result<StatusCode, BooksError> {
+    series_service::delete_series(&state, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 

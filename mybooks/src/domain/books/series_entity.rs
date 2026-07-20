@@ -7,5 +7,6 @@ pub struct SeriesEntity {
     pub id: i64,
     pub name: String,
     pub created_at: Option<chrono::DateTime<Utc>>,
-    pub updated_at: Option<chrono::DateTime<Utc>>
+    pub updated_at: Option<chrono::DateTime<Utc>>,
+    pub is_deleted: bool,
 }

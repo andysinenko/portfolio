@@ -1,7 +1,7 @@
 use crate::domain::books::series_dto::{CreateSeriesDto, SeriesDto};
 use crate::domain::error_handling::books_error::BooksError;
 use crate::repo::series_repo::{fetch_series, save_series_repo};
-use crate::repo::series_repo;
+use crate::repo::{genre_repo, series_repo};
 use crate::state::AppState;
 
 pub async fn get_series_by_id_service(state: &AppState, id: i64) -> Result<SeriesDto, BooksError> {
@@ -28,4 +28,16 @@ pub async fn save_series_serice(state: &AppState, create_series_dto: CreateSerie
         .await
         .map_err(|e| BooksError::DatabaseError(e.to_string()))
         .map(|s| SeriesDto::from(s))
+}
+
+pub async fn delete_series(state: &AppState, id: i64) -> Result<(), BooksError> {
+    let deleted = series_repo::delete_series(&state.db_pool, id)
+        .await
+        .map_err(|e| BooksError::DatabaseError(e.to_string()))?;
+
+    if !deleted {
+        return Err(BooksError::NotFound(format!("Series with id {} not found", id)));
+    }
+
+    Ok(())
 }
